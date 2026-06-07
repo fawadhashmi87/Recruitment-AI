@@ -1,0 +1,6 @@
+@AtcoGenie.Server_HostAddress = http://localhost:5356
+
+GET {{AtcoGenie.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

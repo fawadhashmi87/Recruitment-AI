@@ -1,0 +1,84 @@
+{
+  "source": "HCMS",
+  "application_code": "HCMSRecruitment",
+  "tools": {
+    "search_applicants": {
+      "sp_name": "TODO_SP_SearchApplicants",
+      "report_label": "Applicant Search",
+      "form_id": "HCMS_REC_SEARCH_APPLICANTS",
+      "param_order": [
+        "query",
+        "status",
+        "from_date",
+        "to_date",
+        "team_name",
+        "top_n"
+      ],
+      "defaults": {
+        "query": "",
+        "status": "",
+        "from_date": "",
+        "to_date": "",
+        "team_name": "",
+        "top_n": 100
+      }
+    },
+    "requisition_summary": {
+      "sp_name": "TODO_SP_RequisitionSummary",
+      "report_label": "Requisition Summary",
+      "form_id": "HCMS_REC_REQUISITION_SUMMARY",
+      "param_order": [
+        "requisition_code",
+        "department",
+        "status",
+        "from_date",
+        "to_date",
+        "team_name"
+      ],
+      "defaults": {
+        "requisition_code": "",
+        "department": "",
+        "status": "",
+        "from_date": "",
+        "to_date": "",
+        "team_name": ""
+      }
+    },
+    "interview_pipeline_report": {
+      "sp_name": "TODO_SP_InterviewPipelineReport",
+      "report_label": "Interview Pipeline Report",
+      "form_id": "HCMS_REC_INTERVIEW_PIPELINE",
+      "param_order": [
+        "requisition_code",
+        "stage",
+        "from_date",
+        "to_date",
+        "team_name"
+      ],
+      "defaults": {
+        "requisition_code": "",
+        "stage": "",
+        "from_date": "",
+        "to_date": "",
+        "team_name": ""
+      }
+    },
+    "shortlist_reject_summary": {
+      "sp_name": "TODO_SP_ShortlistRejectSummary",
+      "report_label": "Shortlist vs Reject Summary",
+      "form_id": "HCMS_REC_SHORTLIST_REJECT",
+      "param_order": [
+        "requisition_code",
+        "from_date",
+        "to_date",
+        "team_name"
+      ],
+      "defaults": {
+        "requisition_code": "",
+        "from_date": "",
+        "to_date": "",
+        "team_name": ""
+      }
+    }
+  }
+}

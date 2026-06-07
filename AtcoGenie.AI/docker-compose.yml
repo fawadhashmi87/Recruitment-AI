@@ -1,0 +1,24 @@
+# =============================================================================
+# AtcoGenie AI Engine — Local Development Stack
+# Only includes services needed for the Python AI backend.
+# Business databases (Pharma, SAP, Third-Party) are EXISTING systems — not here.
+# =============================================================================
+
+services:
+  # --- Redis (Cache, Sessions, Rate Limiting) ---
+  redis:
+    image: redis:7-alpine
+    container_name: atcogenie-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  redis_data:

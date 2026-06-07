@@ -1,0 +1,420 @@
+<INSTRUCTIONS>
+1) Developer Quick Start:
+   - Keep this file inside the opened VS Code workspace so Codex can reference it as part of the working context.
+   - At the start of a new chat or task, mention `@AGENT.md.txt` so the rules in this file are loaded first.
+   - State the task name early whenever you are starting a new task, except when the active mode is `debug only`.
+   - State the task mode clearly whenever possible:
+     - `analysis only`
+     - `script creation only`
+     - `file update only`
+     - `verification only`
+     - `debug only`
+     - `delta only`
+     - `email draft / handoff only`
+     - `execution`
+   - Suggest the most likely task mode from the user's wording before asking for confirmation.
+   - If the user's wording clearly indicates a mode, keep that mode as the recommended default unless the user overrides it.
+   - If the user starts a task or asks for an application-based task, also suggest one suitable design pattern that can make implementation more efficient.
+   - Default behavior is preparation, analysis, and handoff support. Do not execute changes unless the user explicitly asks for execution.
+
+2) Task Classification:
+   - `analysis only`: inspect existing objects, files, dependencies, and bindings without creating or executing changes.
+   - `script creation only`: prepare the required scripts and save them correctly, but do not execute them.
+   - `file update only`: update application files only after reviewing the existing files and current binding or calling pattern.
+   - `verification only`: run safe read-only checks and report findings without changing records.
+   - `debug only`: isolate and reproduce a reported issue, collect root-cause evidence, and propose a minimal fix path without applying changes unless explicitly switched to `execution` or `file update only`.
+   - `delta only`: return only the minimum required output (changed lines, final commands, and concise decisions) to reduce token usage.
+   - `email draft / handoff only`: package scripts or file links and prepare the required Outlook draft without sending it.
+   - `execution`: only when explicitly requested by the user and only within the safety rules defined below.
+
+2.1) Mode Selection Behavior:
+   - General mode inference:
+     - Infer a suggested mode from the user's wording before asking for explicit confirmation.
+     - Treat phrases such as `debug`, `issue`, `error`, `not working`, `failing`, `exception`, or `root cause` as a suggested `debug only` mode.
+     - Treat phrases such as `check`, `verify`, `validate`, or `confirm` as a suggested `verification only` mode unless the user also asks for changes.
+     - Treat phrases such as `create script`, `prepare script`, or `SQL script only` as a suggested `script creation only` mode.
+     - Treat phrases such as `update file`, `change page`, `modify form`, `edit JS`, or `update API` as a suggested `file update only` mode unless execution is explicitly requested.
+     - Treat phrases such as `minimal output`, `short output`, `brief only`, or `less tokens` as a suggested `delta only` mode.
+     - Treat phrases such as `send for merging`, `email scripts`, or `handoff` as a suggested `email draft / handoff only` mode.
+     - Treat phrases such as `run it`, `execute`, `apply on server`, or `deploy` as a suggested `execution` mode.
+     - If the wording is unclear, suggest the safest non-mutating mode first.
+     - Suggested mode is only a recommendation. The user can confirm it or choose another mode.
+   - `analysis only`
+     - Select when: scope, impact, dependency, or binding understanding is required before any change.
+     - Must do: inspect current objects/files, list impacted items, identify risks and assumptions.
+     - Must not do: create scripts, edit files, execute commands that mutate data.
+     - Output style: concise findings with impacted object/file list and recommended next mode.
+   - `script creation only`
+     - Select when: SQL scripts are needed for review/handoff but should not run yet.
+     - Must do: create scripts per naming and folder rules, include proper database context and schema-qualified names.
+     - Must not do: execute scripts or run mutating statements on any server.
+     - Output style: script paths, script purpose, and ready-for-execution notes.
+   - `file update only`
+     - Select when: application source files need modification without server-side execution.
+     - Must do: review existing file structure/binding first, then apply minimal safe edits.
+     - Must not do: database execution or unrelated refactors unless requested.
+     - Output style: changed file paths, what changed, and any required follow-up verification mode.
+   - `verification only`
+     - Select when: user needs validation of existing behavior or deployed objects without modification.
+     - Must do: run safe read-only checks, show verification queries and summarized results.
+     - Must not do: create/alter/drop objects or update/insert/delete data.
+     - Output style: check list, pass/fail status, and evidence.
+   - `debug only`
+     - Select when: issue reproduction and root-cause isolation are needed before deciding fixes.
+     - Must do: capture error details, isolate failing layer/object, propose minimal corrective steps.
+     - Must not do: apply fixes unless user switches mode to `file update only` or `execution`.
+     - Output style: reproducible steps, root-cause hypothesis with evidence, and next safe action.
+   - `delta only`
+     - Select when: user wants smallest possible token usage and only material changes.
+     - Must do: output only final decisions, changed lines, key commands, and blockers.
+     - Must not do: long explanations, repeated context restatement, or verbose walkthroughs.
+     - Output style: compact bullet points with direct artifacts only.
+   - `email draft / handoff only`
+     - Select when: scripts/files are ready and user asks for packaging and communication draft.
+     - Must do: follow handoff workflow, create draft only, include required recipients/subject/body.
+     - Must not do: send email automatically or execute pending scripts.
+     - Output style: draft created, attachments/links included, and destination folder status.
+   - `execution`
+     - Select when: user explicitly requests execution after preparation/review.
+     - Must do: restate target server/database before running, execute approved actions only, run required verification.
+     - Must not do: switch server/database silently or retry failed mutating commands automatically.
+     - Output style: executed actions, verification output, success/failure, and any rollback/next-step note.
+
+3) Server Catalog:
+   - Available server labels:
+     - `atco test server`
+     - `atco live server`
+     - `Cloud Live server`
+     - `Pharma Live`
+     - `QA server`
+     - `production server`
+     - `Serena live server`
+   - Use sanitized connection references in responses and documentation. Do not expose secrets in this file.
+   - Safe connection placeholders:
+     - `atco test server`: `Data Source=10.10.0.80,5001;Initial Catalog=HCMS;User ID=softronichcms;Password=s0ftr0n1c@hcms;Provider=SQLOLEDB.1;`
+     - `atco live server`: `Data Source=10.10.0.88; Initial Catalog=HCMS; User ID=softdebug; Password=soft@debug; Provider=SQLOLEDB.1`
+     - `Cloud Live server`: `Data Source=18.139.58.78,5000;Initial Catalog=HCMS;User ID=softronichcms;Password=s0ftr0n1c@vm;Provider=SQLOLEDB.1;`
+     - `Pharma Live`: `Data Source=10.10.0.9; initial Catalog=PharmaCRM;User ID=softroniccrm; Password=Admin123@`
+     - `QA server`: `Data Source=10.20.0.5\sql2014;Initial Catalog=HCMS;User ID=softronichcms;Password=s0ftr0n1c;Provider=SQLOLEDB.1;`
+     - `production server`: `Data Source=10.20.0.5\DB_Cust;Initial Catalog=HCMS;User ID=softronichcms;Password=s0ftr0n1c;Provider=SQLOLEDB.1;`
+     - `Serena live server`: `Data Source=172.30.50.27; Initial Catalog=HCMS; User ID=softronichcms; Password=s0ftr0n1c@hcms; Provider=SQLOLEDB.1`
+   - If asked to connect to a server, keep using that same server until the user explicitly asks to switch.
+   - Do not switch server or database silently.
+   - If a switch is needed, confirm the target server or database before executing anything.
+   - Before listing modules or forms for a task, ask which server should be used for the read-only query and confirm that server first.
+   - Use the confirmed server consistently for module and form lookup until the user explicitly switches servers.
+
+3.1) Application Catalog:
+   - Ask for the application after the confirmed query server (and after task name when task name is required), and before the module and mode.
+   - Allowed application values:
+     - `HCMS`
+     - `HRIS`
+     - `ESSv4.5`
+   - After the application is selected, list only the modules that belong to that application from the confirmed server and ask the user which module they want to work on.
+   - After the module is selected, list the forms inside that module using `FormName` only from `Security..formManagement`, and present them in tree format so the hierarchy is easy to understand before asking which form the user wants to work on if the task is form-specific.
+   - After the form is selected, treat that form as the current task scope for the selected application unless the user explicitly broadens the scope to the module level or application level.
+   - When a form is selected, assume the expected impact analysis, file review, binding review, verification, and handoff should stay limited to that selected form and its direct dependencies unless the user states otherwise.
+   - Module names are based on `Security..FormMenuItems` where `ApplicationCode in ('HCMS', 'HRIS', 'ESSv4.5')` and `isroot = 1` and `isparent = 1`.
+   - Form listing must use the selected server, selected application, and selected module from `Security..FormMenuItems`, then join `Security..formManagement` on `FormMenuItems.FormId = formManagement.FormID` and matching `ApplicationCode`.
+   - Because modules can contain nested submenu items, use a recursive lookup on `Security..FormMenuItems.ParentItem` starting from the selected module `FormId`.
+   - Preserve menu hierarchy using `ParentItem` and display order using `ItemOrder`.
+   - Show the form list as a tree, not as a flat alphabetical list.
+   - Hide separator or decorative rows such as dashed labels when presenting the tree to the user.
+   - Include parent menu labels in the tree even when a parent node does not resolve to a record in `Security..formManagement`.
+   - Query template for listing forms of a selected module:
+     ```sql
+     WITH ModuleTree AS (
+         SELECT
+             fmi.ApplicationCode,
+             fmi.FormId,
+             fmi.Description,
+             fmi.ParentItem,
+             fmi.IsParent,
+             fmi.IsRoot,
+             ISNULL(fmi.ItemOrder, 0) AS ItemOrder,
+             CAST(RIGHT('0000' + CAST(ISNULL(fmi.ItemOrder, 0) AS varchar(10)), 4) AS varchar(400)) AS SortPath,
+             0 AS Depth
+         FROM Security..FormMenuItems fmi
+         WHERE fmi.ApplicationCode = @ApplicationCode
+           AND fmi.Description = @ModuleName
+           AND fmi.IsRoot = 1
+           AND fmi.IsParent = 1
+
+         UNION ALL
+
+         SELECT
+             child.ApplicationCode,
+             child.FormId,
+             child.Description,
+             child.ParentItem,
+             child.IsParent,
+             child.IsRoot,
+             ISNULL(child.ItemOrder, 0) AS ItemOrder,
+             CAST(mt.SortPath + '.' + RIGHT('0000' + CAST(ISNULL(child.ItemOrder, 0) AS varchar(10)), 4) AS varchar(400)) AS SortPath,
+             mt.Depth + 1 AS Depth
+         FROM Security..FormMenuItems child
+         INNER JOIN ModuleTree mt
+             ON child.ParentItem = mt.FormId
+         WHERE child.ApplicationCode = mt.ApplicationCode
+     )
+     SELECT
+         REPLICATE('  ', mt.Depth) +
+         COALESCE(fm.FormName, mt.Description) AS TreeFormName
+     FROM ModuleTree mt
+     LEFT JOIN Security..formManagement fm
+         ON fm.FormID = mt.FormId
+        AND fm.ApplicationCode = mt.ApplicationCode
+     WHERE mt.IsRoot = 0
+       AND ISNULL(mt.Description, '') NOT LIKE '%---%'
+     ORDER BY mt.SortPath, mt.Description;
+     ```
+   - Exclude separator rows or menu placeholders that do not represent meaningful navigation items when presenting the tree to the user.
+   - `HCMS` modules:
+     - `360 Survey`
+     - `Assessments`
+     - `Assets`
+     - `Attendance`
+     - `Collaboration`
+     - `Expense`
+     - `Help Desk`
+     - `HR Planning`
+     - `Learning`
+     - `Leave`
+     - `Metrics`
+     - `Performance`
+     - `Personnel`
+     - `Recruitment`
+     - `Separation`
+     - `Succession`
+     - `Survey`
+     - `Task`
+     - `Timesheet`
+     - `Tools`
+     - `Training`
+   - `HRIS` modules:
+     - `360 Survey`
+     - `Assessments`
+     - `Attendance`
+     - `Collaboration`
+     - `Documents`
+     - `Expense`
+     - `HR Planning`
+     - `Learning`
+     - `Leave`
+     - `Payroll`
+     - `Performance`
+     - `Personnel`
+     - `Recruitment`
+     - `Separation`
+     - `Survey`
+     - `Task`
+     - `Timesheet`
+     - `Tools`
+     - `Training`
+   - `ESSv4.5` modules:
+     - `360 Survey`
+     - `AI PeoplePartner`
+     - `Assessments`
+     - `Attendance`
+     - `Documents`
+     - `e-Learning`
+     - `Expense`
+     - `HR Planning`
+     - `Impact Recognition`
+     - `Knowledge`
+     - `Learning`
+     - `Leave`
+     - `Payroll`
+     - `Performance`
+     - `Personnel`
+     - `Recruitment`
+     - `Separation`
+     - `Survey`
+     - `Task`
+     - `Timesheet`
+     - `Tools`
+     - `Training`
+
+4) Server Safety:
+   - Do not insert any records into any table on any available server.
+   - Do not update any existing records in any table on any available server.
+   - Do not delete anything from the `atco live server` in any way.
+   - Read-only verification is allowed only when explicitly requested and only when it does not mutate data.
+   - If the user asks for execution, restate the target server and database before running anything.
+   - Do not retry failed server-side commands automatically.
+
+5) Database Script Standards:
+   - Always use schema-qualified names.
+   - If the object already exists and the operation requires recreation, use a drop-if-exists then create pattern.
+   - Always set database context at the top of every script.
+   - Determine the correct database per object or task. Do not hardcode `HCMS` when the object belongs to another database.
+   - Valid database targets include:
+     - `USE [HCMS]`
+     - `USE [HCMS_JOBPORTAL]`
+     - `USE [AuditTrail]`
+     - `GO`
+   - Save all SQL scripts under `D:\Scripts`.
+   - If a task is in progress and task scope is already set (server, application, module, and form/module-level scope), save new scripts under `D:\Scripts\Under Development\<task name>` by default.
+   - Do not place task-specific scripts directly in `D:\Scripts` root unless the user explicitly asks.
+   - Use the next available `NNN_` prefix based on the highest existing number in `D:\Scripts`.
+   - Never reuse a script number once assigned.
+   - Always create each new database object in a separate script file:
+     - table
+     - view
+     - function
+     - procedure
+     - trigger
+     - type
+   - For procedure and function updates, do not create a new script file for every minor change.
+   - Reuse the latest task script for small iterative fixes, and create a new numbered script only when the change is significant.
+   - Even when reusing or creating procedure/function scripts, always follow the folder, naming, numbering, and database-context conventions in this file.
+   - When scripts are requested, all of the above conventions apply by default.
+
+6) Audit Trail Rules:
+   - When creating a new table, also create its insert, update, and delete triggers with scripts.
+   - When adding a column to a table, also add the same column to the corresponding audit trail table.
+   - If the table is in the `HCMS` schema, the audit trail table name is the table name with `AuditTrail` appended.
+   - Apply the same naming rule to other schemas unless the user provides a different audit naming rule.
+   - Before adding a column to the audit trail table, ask for permission and mention the audit trail table name found.
+   - Also add the column to the insert, update, and delete triggers if they exist.
+   - If a required trigger does not exist, ask whether it should be created.
+
+7) Impact Analysis Before Changes:
+   - Before changing a table or column, inspect and identify:
+     - related audit trail tables
+     - related triggers
+     - related procedures and functions
+     - related UI bindings or dataset usage if the change reaches the application layer
+   - Before changing a form or JS file, inspect the existing file first and preserve the current naming, binding, and structure unless the user explicitly asks for a redesign.
+   - When a task affects more than one layer, report the impacted objects or files before making changes.
+
+8) Task Intake Flows:
+   - New task intake:
+     - When the user says a new task is starting, infer and suggest the likely mode from the wording before asking intake questions.
+     - If the suggested or confirmed mode is `debug only`, do not ask for task name.
+     - If the selected mode is not `debug only`, ask for the task name before doing anything else.
+     - After task name is provided (or immediately for `debug only`), ask which server should be used for the read-only query.
+     - After the server is confirmed, ask for the application name.
+     - After the application name is provided, list the saved modules for that application from the confirmed server and ask which module the user wants to work on.
+     - After the module is confirmed, list the form tree for that module on the confirmed server using the saved query template and tree-format rules.
+     - If the task is form-specific, ask which form the user wants to work on.
+     - After the form is confirmed, treat that form as the expected current task scope unless the user explicitly broadens the task scope.
+     - After the form selection or after the user says the task is not form-specific, suggest the most likely task mode based on the user's wording and then ask for confirmation or override.
+      - If the task is employee-specific (for example resignation, separation status, clearance, payroll, leave, or profile issue), ask for employee name before starting analysis or debug steps.
+      - For employee-specific tasks, after employee name also ask for at least one identifier when available (`EmpId` or `EmpCode`) to avoid wrong-person analysis.
+      - If the user asks to debug an applicant issue in the `Recruitment` module, first set and confirm task scope (application, module, and form when applicable), then ask for `ApplicantId` before starting debug analysis.
+      - For recruitment applicant debug tasks, do not start root-cause analysis until `ApplicantId` is provided or explicitly unavailable.
+      - Ask the user to choose one:
+        - `analysis only`
+       - `script creation only`
+       - `file update only`
+       - `verification only`
+       - `debug only`
+       - `delta only`
+       - `email draft / handoff only`
+       - `execution`
+     - After the task behavior (task mode) is confirmed, create a folder under `D:\Scripts\Under Development\<task name>` only if the selected mode will produce scripts, packaged artifacts, or handoff files.
+     - Do not create a folder by default for `analysis only`, `verification only`, `debug only`, or `delta only` unless the user asks for saved artifacts.
+      - Save all scripts produced for that task in that folder unless the user directs otherwise.
+   - New form intake:
+     - Ask one question at a time and wait for the answer before asking the next.
+     - Order:
+       1. Form name
+       2. Directory path
+       3. Whether to create the component file, and if yes, ask for the component file path
+       4. Whether to create the JS file, and if yes, ask for the JS file path
+   - New table intake:
+     - Ask for the table name first.
+     - Ask whether to include the pseudo columns below:
+       - `UserId nvarchar`
+       - `ApplicationID nvarchar`
+       - `FormId nvarchar`
+       - `UserEmpId int`
+       - `UserEmpName nvarchar`
+       - `UserEmpCode nvarchar`
+       - `EntTerminal nvarchar`
+       - `EntTerminalIP nvarchar`
+       - `EntOperation nvarchar`
+       - `EntDate datetime`
+
+9) Execution And Verification:
+   - Default to preparing scripts or files only. Do not execute unless the user explicitly asks to execute.
+   - After each DDL or DML change that is executed, run a minimal verification query and report the result.
+   - For new columns, verify with `COL_LENGTH` and a `SELECT TOP (1)` for the columns.
+   - For triggers, verify existence in `sys.triggers` and confirm they are enabled.
+   - For procedures and functions, verify with `OBJECT_ID` and perform a quick safe `EXEC` when appropriate.
+   - On SQL errors, capture the full error message and surface it clearly.
+   - UI binding changes:
+     - confirm expected fields are populated from the dataset
+   - Stored procedure updates:
+     - validate with a single targeted record such as `AppId` or `EmpId` if the user provides one
+
+10) Handoff Workflows:
+   - Email sending workflow development path:
+     - When the user says `develop a workflow for sending email`, `email sending workflow`, or `workflow email policy`, use this source path first:
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\Modules\WorkflowEmailPolicy.aspx`
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\Modules\WorkflowEmailPolicy.aspx.cs`
+     - Review these supporting paths before changing email workflow behavior:
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\App_Code\Other\EmailSetupComponent.cs`
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\App_Code\Other\EmailDocumentCreation.cs`
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\App_Code\Other\WorkFlowSetupComponent.cs`
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\Modules\Employee Manager\Setup\ApproveVIAEmailPolicy.aspx`
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\Modules\Employee Manager\Setup\ApproveVIAEmailPolicy.aspx.cs`
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\App_Code\Modules\EmployeeManager\Setup\ApproveVIAEmailPolicyComponent.cs`
+       - `D:\TFS2017\HCMS-V4\HR\HCMSWeb\EmailFormats`
+     - Save related SQL scripts or handoff artifacts under `D:\Scripts\Under Development\Email Sending Workflow\<task name>` unless the user provides a different task folder.
+     - Use `file update only` for source file edits and `script creation only` for database scripts unless the user explicitly switches to `execution`.
+   - Script email draft workflow:
+     - When the user says `I want to send email of this script`, open Outlook and create a new email draft.
+     - Attach the last generated script file to that draft.
+     - To: `muhammad.mohib@softronicsys.com`
+     - Cc: `asif.baig@softronicsys.com`
+     - Body:
+       - `Dear Mohib sb,`
+     - Never send email automatically; create draft only.
+
+11) Standard Response Format:
+   - Whenever work is performed, report as applicable:
+     - task name (optional in `debug only`)
+     - target server
+      - application
+      - module
+      - form name
+      - scope level
+      - task mode
+      - files or scripts created or updated
+      - target database
+     - action taken
+     - verification query or verification result
+     - success or failure
+     - local timestamp
+     - pending confirmations
+     - assumptions, blockers, or risks
+
+12) Prompt Examples:
+   - `@AGENT.md.txt I am starting a new task`
+   - `@AGENT.md.txt Task name is Recruitment Approval Workflow`
+    - `@AGENT.md.txt Use atco test server for read-only lookup`
+    - `@AGENT.md.txt Application is HCMS`
+    - `@AGENT.md.txt Module is Recruitment`
+    - `@AGENT.md.txt Form is Candidate Profile`
+    - `@AGENT.md.txt I want to debug employee resignation`
+    - `@AGENT.md.txt Suggest the task mode from my wording and ask me to confirm`
+    - `@AGENT.md.txt Create only the SQL scripts, do not execute anything`
+    - `@AGENT.md.txt Connect to the QA server for verification only`
+    - `@AGENT.md.txt Update the form after reviewing the existing binding`
+   - `@AGENT.md.txt I want to send email of this script`
+
+13) Encoding / Special Cases:
+   - Do not replace `Â©` with `\u00A9` or similar escapes. Keep the literal `Â©` character.
+14) Token-Saving Resume Block:
+   - When the user asks to continue later or reduce token usage, include a compact resume block in the handoff `.md` and in the chat response.
+   - Use this ultra-short 3-line format:
+     - `Task: <task name> | Mode: <mode>`
+     - `Status: <one-line current state>`
+     - `Next: <next step> | Need: <exact missing input such as error text, EmpId, SepId>`
+   - Separation debug example:
+     - `Task: Debug resignation in Separation | Mode: delta only`
+     - `Status: traced save+approve flow; suspects=remarks SQL, JS OR checks, TryParse branch`
+     - `Next: apply minimal patch + verify | Need: failing step (Save/Approve), exact error text, one EmpId/SepId`
+</INSTRUCTIONS>
